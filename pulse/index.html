@@ -259,10 +259,10 @@ body.live:has(#seek:disabled) #turntable{cursor:pointer}
 <dt>Flick and release</dt><dd>Let the record coast. Grab it again to stop the glide. Press Esc during a drag to cancel.</dd></dl></dialog>
 <dialog id=auth><div class=flex><h2>Connect Spotify</h2><button id=dismiss aria-label="Close Spotify settings">×</button></div>
 <p id=status role=status></p>
-<div id=setup><p>Play music in Spotify and see what’s on here. Allow PULSE to read your current track and control playback on your active Spotify device. Play, pause, skip and seek require Premium.</p>
+<div id=setup><p>Sign in with your Spotify account. PULSE is currently limited to approved accounts. Allow PULSE to read your current track and control playback on your active Spotify device. Play, pause, skip and seek require Premium.</p>
 <details id=help><summary>Use your own Spotify app</summary><p>In the <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener noreferrer">Spotify Developer Dashboard ↗</a>, create a Personal app with Web API access using a Premium account. Save this exact redirect URI, including the final slash.</p>
 <code id=uri></code><button id=copyUri>Copy redirect URI</button><p>Paste only the public Client ID below. Never enter your Client Secret.</p>
-<p></p><small>SPOTIFY CLIENT ID</small><input id=client placeholder="Public Client ID" aria-label="Spotify Client ID" autocomplete=off spellcheck=false></details>
+<p></p><small>SPOTIFY CLIENT ID</small><input id=client placeholder="Public Client ID" aria-label="Spotify Client ID" autocomplete=off spellcheck=false><button id="usePulse" type="button">Use PULSE instead</button></details>
 <button id=go>Sign in with Spotify ↗</button></div>
 <div id=connected hidden><p>Playback stays on your active Spotify device. Disconnect to return to the demo and clear this tab’s session.</p><button id=disconnect>Disconnect Spotify</button></div>
 <p style="font-size:12px">PULSE stores the app ID on this browser and authorization tokens in this tab. Track details are displayed in memory. <a href="https://www.spotify.com/account/apps/" target=_blank rel=noopener>Manage access ↗</a></p></dialog>
@@ -955,17 +955,19 @@ function updateControls(){
 const status=msg=>$('status').textContent=msg
 const b64=a=>btoa(String.fromCharCode(...new Uint8Array(a))).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'')
 const random=()=>b64(crypto.getRandomValues(new Uint8Array(48)))
-const publicAppId=''
-id.value=localStorage.getItem(key+'.id')||publicAppId
+const publicAppId='cdd0b045adec47c99315591bd5975952'
+const savedApp=()=>{const value=localStorage.getItem(key+'.id');return /^[a-zA-Z0-9]{32}$/.test(value)?value:publicAppId}
+id.value=savedApp()
+$('usePulse').onclick=()=>{localStorage.removeItem(key+'.id');id.value=publicAppId;$('help').open=false;status('Ready to sign in with PULSE.')}
 $('uri').textContent=redirect
 $('help').open=!id.value
 $('copyUri').onclick=async()=>{try{await navigator.clipboard.writeText(redirect);$('copyUri').textContent='Copied ✓'}catch{const r=document.createRange();r.selectNodeContents($('uri'));getSelection().removeAllRanges();getSelection().addRange(r)}}
 function modal(msg=''){wake();clearTimeout(timer);status(msg);$('setup').hidden=!!token;$('connected').hidden=!token;if(!auth.open)auth.showModal()}
 $('demo').onclick=()=>token?modal('Connected · Now Playing'):/^[a-zA-Z0-9]{32}$/.test(id.value)&&!auth.open?$('go').click():modal()
-$('help').ontoggle=()=>{if(!$('help').open&&!token)id.value=localStorage.getItem(key+'.id')||publicAppId}
+$('help').ontoggle=()=>{if(!$('help').open&&!token)id.value=savedApp()}
 $('panel').insertAdjacentHTML('beforeend','<button id="spotifySetup" style="width:auto;color:var(--ink)">Spotify settings ↗</button>')
 $('spotifySetup').onclick=()=>{$('panel').close();modal()}
-auth.onclose=wake
+auth.onclose=()=>{id.value=savedApp();wake()}
 $('go').onclick=async()=>{
  const client_id=id.value.trim()
  if(!/^[a-zA-Z0-9]{32}$/.test(client_id)){
@@ -1183,7 +1185,7 @@ async function init(){
  history.replaceState(null,'',redirect)
  let req=JSON.parse(session.getItem(key+'.request')||'null');session.removeItem(key+'.request')
  if(!req||req.state!==params.get('state')||Date.now()-req.time>600000)return disconnect('This login link expired. Please start again in this tab.')
- if(params.has('error')){if(token){start();notify('Playback controls were not enabled.');return}return disconnect('Spotify authorization cancelled.')}
+ if(params.has('error')){if(token){start();notify('Playback controls were not enabled.');return}return disconnect('Spotify sign-in cancelled.')}
  try{await exchange(req.client_id,{grant_type:'authorization_code',code:params.get('code'),redirect_uri:redirect,code_verifier:req.verifier},epoch)}
  catch(err){return disconnect('Could not finish sign-in. Check the redirect URI and try again.')}
  }
