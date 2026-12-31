@@ -185,6 +185,8 @@ article:is(.expanded,:focus-visible,:has(:focus-visible),:hover) .identity{trans
  box-shadow:inset 0 1px 0 var(--highlight),inset 1px 0 0 var(--reflection),inset 0 -1px 0 var(--reflection),0 12px 32px -10px var(--shade);
 }
 #grid article:has(.nabla){--accent:176 145 255}
+#grid .pulse-mark{color:#82e5c5}
+.light #grid .pulse-mark{color:#08785e}
 .light #grid article{
  --accent:57 135 237;
  --glass:rgb(247 251 255 / .76);
@@ -294,7 +296,7 @@ function link(url){
  try{const u=new URL(url,location.href);return ['https:','http:'].includes(u.protocol)?u.href:''}catch{return ''}
 }
 const marks={
- pulse:'<path stroke="currentColor" stroke-width="4" d="M3 15v6M10.5 9v18M18 3v30M25.5 9v18M33 15v6"/>',
+ pulse:'<path class="pulse-mark" fill="currentColor" stroke="none" d="M0 30L8 12H14L6 30ZM10 30L21 5H27L16 30ZM20 30L28 12H34L26 30Z"/>',
  matchups:'<path fill="currentColor" stroke="none" d="M1 5H8L16 18L8 31H1L9 18ZM35 5H28L20 18L28 31H35L27 18Z"/>',
  nabla:'<path fill="currentColor" stroke="none" fill-rule="evenodd" d="M2 5H34L18 33ZM11 10H25L18 22.25Z"/>'
 };
