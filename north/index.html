@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="he" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer"><title>צפונה</title>
+<style>
+*{box-sizing:border-box}body{margin:0;height:100dvh;background:#050b14;color:#eff6fd;font-family:Arial,sans-serif;display:grid;place-items:center;overflow:hidden}
+main{width:min(88vw,370px);text-align:center;position:relative;z-index:1}body:before,body:after{content:'';position:fixed;inset:-60%;background:radial-gradient(ellipse 42% 12% at 52% 38%,#5de6b238,transparent 65%),radial-gradient(ellipse 30% 18% at 50% 45%,#114a8a88,transparent 68%);animation:sweep 15s infinite alternate ease-in-out}body:after{inset:0;animation:none;background-image:radial-gradient(#e1fffa33 .65px,transparent 1px);background-size:24px 24px;mask-image:linear-gradient(#000,transparent 48%,#000)}
+@keyframes sweep{from{transform:rotate(-26deg) translateY(-6%)}to{transform:rotate(17deg) translateY(7%)}}
+header,footer{position:fixed;left:5vw;right:5vw;display:flex;justify-content:space-between;align-items:center;direction:ltr;letter-spacing:.15em;font:12px monospace;color:#bbd2db}header{top:5vh}footer{bottom:5vh}header b{font:bold 22px monospace;color:#fff;letter-spacing:-.08em}header i{color:#97f6df}
+h1{font-size:clamp(60px,9vw,95px);letter-spacing:-.07em;margin:10px 0 28px}label{font-size:18px;color:#e9f8fb}form{margin:18px auto 0;display:flex;justify-content:center;gap:10px;direction:ltr}
+input,button{height:58px;border-radius:9px;font:600 24px monospace;border:1px solid #acdcd656;background:#0713228a;color:white;outline-offset:4px;outline-color:#97f6df}input{width:187px;padding-left:.65em;letter-spacing:.65em;text-align:center}button{width:60px;background:#adf6e2;color:#092224;cursor:pointer;transition:transform .2s}button:hover{transform:translateX(-3px)}button:disabled{opacity:.55}
+p{min-height:26px;color:#c1e4ea}progress{width:250px;accent-color:#9aebce;height:5px;opacity:0}iframe{border:0;position:fixed;inset:0;width:100%;height:100%;background:#030915;z-index:5}
+</style>
+<header><b>orel<i>.</i></b><span>PRIVATE SCREENING</span></header>
+<main><h1>צפונה</h1><label for="pin">קוד כניסה</label><form><input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="4" pattern="[0-9]{4}" autofocus required placeholder="····"><button aria-label="כניסה">←</button></form><p aria-live="polite"></p><progress max="18" value="0"></progress></main>
+<footer><span>01 / 01</span><span>INVITATION ONLY</span></footer>
+<script>
+const $=s=>document.querySelector(s),form=$('form'),pin=$('input'),statusText=$('p'),bar=$('progress'),secret=location.hash.slice(1),meta={"s":"Xv9GL3o4o060YW4062LwDQ==","test":"EkByp/sXQ+PHiCL3jdxTUxjfKhayUkx0GlSkBZIdCy8/","length":25117832};
+function bytes(b){return Uint8Array.from(atob(b.replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0))}
+async function derive(raw,salt){let key=await crypto.subtle.importKey('raw',raw,'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',iterations:600000,salt},key,{name:'AES-GCM',length:256},false,['decrypt'])}
+async function openData(key,a){return crypto.subtle.decrypt({name:'AES-GCM',iv:a.subarray(0,12)},key,a.subarray(12))}
+if(!secret){statusText.textContent='לכניסה יש להשתמש בקישור ההזמנה המלא.';form.hidden=true;form.style.display='none';$('label').hidden=true}
+form.onsubmit=async e=>{
+e.preventDefault();if(pin.disabled)return;let valid=false;
+const code=pin.value;pin.value='';pin.disabled=$('button').disabled=true;
+try{
+statusText.textContent='בודק את הקוד…';
+const pack=bytes(secret),master=await openData(await derive(new TextEncoder().encode(code),pack.slice(0,16)),pack.subarray(16)),key=await derive(master,bytes(meta.s));
+await openData(key,bytes(meta.test));valid=true;
+let next=0,done=0,a=new Uint8Array(meta.length);bar.style.opacity=1;bar.value=0;statusText.textContent='טוען את המצגת…';
+async function load(){while(next<18){let n=next++,file=String(n).padStart(2,'0')+'.bin',offset=n*1440000;for(let attempt=0;attempt<3;attempt++){try{let r=await fetch(file,{cache:attempt?'reload':'default'});if(!r.ok)throw Error();let part=await r.arrayBuffer();if(part.byteLength!==Math.min(1440000,a.length-offset))throw Error();a.set(new Uint8Array(part),offset);break}catch(err){if(attempt===2)throw err;await new Promise(f=>setTimeout(f,500))}}bar.value=++done;statusText.textContent='טוען את המצגת… '+Math.round(done/18*100)+'%'}}
+await Promise.all(Array.from({length:5},load));statusText.textContent='מכין את ההקרנה…';
+let plain=await openData(key,a);let page=await new Response(new Blob([plain]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+let frame=document.createElement('iframe');frame.title='צפונה';frame.allow='autoplay; fullscreen';frame.allowFullscreen=true;frame.style.opacity=0;frame.onload=()=>{frame.style.opacity=1;frame.focus();frame.contentWindow.focus();$('main').remove();$('header').remove();$('footer').remove()};frame.srcdoc=page;document.body.append(frame)
+}catch(err){statusText.textContent=valid?'הטעינה נכשלה. נסו שוב.':'הקוד או הקישור שגויים.';pin.disabled=$('button').disabled=false;pin.focus();bar.style.opacity=0}
+};
+</script></html>
