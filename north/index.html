@@ -28,8 +28,20 @@ await openData(key,bytes(meta.test));valid=true;
 let next=0,done=0,a=new Uint8Array(meta.length);bar.style.opacity=1;bar.value=0;statusText.textContent='טוען את המצגת…';
 async function load(){while(next<27){let n=next++,file=String(n).padStart(2,'0')+'.bin?v=2',offset=n*1440000;for(let attempt=0;attempt<3;attempt++){try{let r=await fetch(file,{cache:attempt?'reload':'default'});if(!r.ok)throw Error();let part=await r.arrayBuffer();if(part.byteLength!==Math.min(1440000,a.length-offset))throw Error();a.set(new Uint8Array(part),offset);break}catch(err){if(attempt===2)throw err;await new Promise(f=>setTimeout(f,500))}}bar.value=++done;statusText.textContent='טוען את המצגת… '+Math.round(done/27*100)+'%'}}
 await Promise.all(Array.from({length:5},load));statusText.textContent='מכין את ההקרנה…';
-let plain=await openData(key,a);let page=await new Response(new Blob([plain]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
-let frame=document.createElement('iframe');frame.title='צפונה';frame.allow='autoplay; fullscreen';frame.allowFullscreen=true;frame.style.opacity=0;frame.onload=()=>{frame.style.opacity=1;frame.focus();frame.contentWindow.focus();$('main').remove();$('header').remove();$('footer').remove()};frame.srcdoc=page;document.body.append(frame)
+let plain=await openData(key,a);a=null;let source=new Blob([plain]);plain=null;let doc=await new Response(source.stream().pipeThrough(new DecompressionStream('gzip'))).blob();source=null;
+const extra=await Promise.all([0,1].map(async n=>{let res=await fetch('part'+n+'.bin');if(!res.ok)throw Error();return res.arrayBuffer()}));
+const update=await openData(key,new Uint8Array(await new Blob(extra).arrayBuffer()));
+const edits=await new Response(new Blob([update]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
+let html=await doc.text();doc=null;
+for(const [a,b] of edits){if(!html.includes(a)) throw Error();html=html.replace(a,()=>b)}
+const parts=[],matcher=/data:(image\/[a-z]+|video\/mp4);base64,/g;
+let start=0,m;
+while((m=matcher.exec(html))!==null){let end=html.indexOf('"',matcher.lastIndex);if(end<0)throw Error();
+let url=URL.createObjectURL(new Blob([bytes(html.slice(matcher.lastIndex,end))],{type:m[1]}));
+parts.push(html.slice(start,m.index),url);matcher.lastIndex=start=end}
+parts.push(html.slice(start));html=null;
+const page=new Blob(parts,{type:'text/html;charset=utf-8'});
+let frame=document.createElement('iframe');frame.title='צפונה';frame.allow='autoplay; fullscreen';frame.allowFullscreen=true;frame.style.opacity=0;frame.onload=()=>{frame.style.opacity=1;frame.focus();frame.contentWindow.focus();$('main').remove();$('header').remove();$('footer').remove()};frame.src=URL.createObjectURL(page);document.body.append(frame)
 }catch(err){statusText.textContent=valid?'הטעינה נכשלה. נסו שוב.':'הקוד או הקישור שגויים.';pin.disabled=$('button').disabled=false;pin.focus();bar.style.opacity=0}
 };
 </script></html>
